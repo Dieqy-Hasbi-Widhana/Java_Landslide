@@ -3,416 +3,587 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Penurunan Muka Tanah dan Abrasi di Pulau Jawa</title>
+<title>Penurunan Muka Tanah & Abrasi di Jawa</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
 <style>
+  :root {
+    --bg: #07090c;
+    --panel: rgba(255, 255, 255, 0.035);
+    --line: rgba(255, 255, 255, 0.09);
+    --text: #e8edf2;
+    --muted: #8d98a6;
+    --accent: #feb24c;
+    --abr: #4da3ff;
+  }
+
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #0b0f14; color: #e6edf3; }
 
-  .app { display: grid; grid-template-columns: 320px 1fr 340px; grid-template-rows: 52px 1fr 64px; height: 100vh; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Inter", system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
 
-  header { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; background: #0f151d; border-bottom: 1px solid #1f2a36; }
-  header h1 { font-size: 15px; margin: 0; letter-spacing: 0.3px; }
-  header h1 span { color: #ff5a4f; }
-  .filters button { background: transparent; color: #9fb0c0; border: 1px solid #2a3847; padding: 5px 10px; border-radius: 4px; font-size: 12px; cursor: pointer; margin-left: 4px; }
-  .filters button.aktif { background: #ff5a4f; border-color: #ff5a4f; color: #fff; }
+  h1, h2, h3, .serif {
+    font-family: "Fraunces", Georgia, serif;
+    font-weight: 600;
+    line-height: 1.15;
+    margin: 0 0 12px;
+  }
 
-  aside.kiri { background: #0f151d; border-right: 1px solid #1f2a36; padding: 14px; overflow-y: auto; }
-  .kartu-stat { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
-  .stat { background: #151d27; border: 1px solid #1f2a36; border-radius: 6px; padding: 10px; }
-  .stat small { display: block; color: #8193a4; font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; }
-  .stat strong { display: block; font-size: 18px; margin-top: 4px; }
-  .stat.merah strong { color: #ff5a4f; }
-  .stat.biru strong { color: #4da3ff; }
-  .status { font-size: 11px; color: #8193a4; margin: 0 0 14px; line-height: 1.5; }
-  h3.bagian { font-size: 11px; color: #8193a4; text-transform: uppercase; letter-spacing: 0.6px; margin: 16px 0 6px; }
+  h1 { font-size: clamp(2.6rem, 6vw, 5rem); font-weight: 800; letter-spacing: -0.02em; }
+  h2 { font-size: clamp(1.7rem, 3vw, 2.4rem); }
+  h3 { font-size: 1.25rem; }
 
-  table { width: 100%; border-collapse: collapse; font-size: 12px; }
-  th { text-align: left; color: #8193a4; font-weight: 600; padding: 6px 4px; border-bottom: 1px solid #1f2a36; text-transform: uppercase; font-size: 10px; letter-spacing: 0.4px; }
-  td { padding: 7px 4px; border-bottom: 1px solid #161f2a; }
-  tr.baris { cursor: pointer; }
-  tr.baris:hover td { background: #151d27; }
-  tr.baris.aktif td { background: #1d2733; }
-  td.angka { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+  p { margin: 0 0 12px; color: #c4cbd4; }
+  small, .muted { color: var(--muted); font-size: 0.85rem; }
 
-  #map { height: 100%; background: #0b0f14; }
-  .leaflet-container { background: #0b0f14; }
-  .leaflet-tile-pane { filter: brightness(0.55) saturate(0.8) contrast(1.05); }
-  .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: #151d27; color: #e6edf3; }
-  .leaflet-container a { color: #9fb0c0; }
-  .leaflet-control-layers { background: #151d27; color: #e6edf3; border: 1px solid #2a3847; }
-  .leaflet-control-layers label { color: #e6edf3; font-size: 12px; }
-  .label-area { background: rgba(11,15,20,0.85); color: #fff; border: 1px solid #2a3847; font-size: 11px; padding: 2px 6px; border-radius: 3px; }
+  a { color: var(--accent); }
 
-  aside.kanan { background: #0f151d; border-left: 1px solid #1f2a36; padding: 16px; overflow-y: auto; }
-  .kanan .tag { font-size: 10px; color: #8193a4; text-transform: uppercase; letter-spacing: 0.6px; }
-  .kanan h2 { font-size: 18px; margin: 6px 0 10px; }
-  .nilai-besar { font-size: 30px; font-weight: 700; margin: 4px 0 12px; }
-  .kanan p { font-size: 13px; line-height: 1.55; color: #b5c2ce; }
-  .meta { background: #151d27; border: 1px solid #1f2a36; border-radius: 6px; padding: 10px 12px; margin-top: 12px; font-size: 12px; }
-  .meta div { margin: 4px 0; color: #b5c2ce; }
-  .meta b { color: #e6edf3; }
-  .pagin { display: flex; align-items: center; justify-content: space-between; margin-top: 16px; }
-  .pagin button { background: #151d27; color: #e6edf3; border: 1px solid #2a3847; padding: 7px 11px; border-radius: 4px; cursor: pointer; font-size: 12px; }
-  .pagin button:disabled { opacity: 0.35; cursor: default; }
-  .pagin span { font-size: 12px; color: #8193a4; }
-  .tombol-utama { width: 100%; margin-top: 14px; background: #ff5a4f; color: #fff; border: none; padding: 10px; border-radius: 4px; font-weight: 600; cursor: pointer; }
+  /* ---------- HERO ---------- */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 80px clamp(24px, 6vw, 96px);
+    background:
+      radial-gradient(ellipse at 80% 20%, rgba(177, 0, 38, 0.18), transparent 55%),
+      radial-gradient(ellipse at 10% 90%, rgba(77, 163, 255, 0.12), transparent 50%),
+      var(--bg);
+  }
 
-  footer { grid-column: 1 / -1; display: flex; align-items: center; gap: 18px; padding: 0 18px; background: #0f151d; border-top: 1px solid #1f2a36; font-size: 12px; color: #b5c2ce; flex-wrap: wrap; }
-  footer .judul { color: #8193a4; text-transform: uppercase; font-size: 10px; letter-spacing: 0.6px; }
-  footer .item { display: flex; align-items: center; gap: 6px; }
-  footer .kotak { width: 14px; height: 14px; border-radius: 2px; display: inline-block; }
-  footer .lingkaran { width: 14px; height: 14px; border-radius: 50%; border: 2px dashed #2b8cff; background: rgba(43,140,255,0.35); display: inline-block; }
+  .eyebrow {
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    font-size: 0.75rem;
+    color: var(--accent);
+    font-weight: 600;
+    margin-bottom: 18px;
+  }
 
+  .hero .lede {
+    max-width: 640px;
+    font-size: 1.15rem;
+    color: #aab4c0;
+    margin-bottom: 48px;
+  }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    max-width: 960px;
+  }
+
+  .stat {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 22px 24px;
+  }
+
+  .stat .num {
+    font-family: "Fraunces", serif;
+    font-size: 2.4rem;
+    font-weight: 800;
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+
+  .stat.sub .num { color: #fc4e2a; }
+  .stat.abr .num { color: var(--abr); }
+
+  .scroll-cue {
+    margin-top: 56px;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.9rem;
+    letter-spacing: 0.04em;
+  }
+
+  .scroll-cue .mouse {
+    width: 22px;
+    height: 36px;
+    border: 2px solid var(--muted);
+    border-radius: 12px;
+    position: relative;
+  }
+
+  .scroll-cue .mouse::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 7px;
+    width: 4px;
+    height: 7px;
+    border-radius: 2px;
+    background: var(--accent);
+    transform: translateX(-50%);
+    animation: wheel 1.8s infinite;
+  }
+
+  @keyframes wheel {
+    0% { opacity: 1; transform: translate(-50%, 0); }
+    100% { opacity: 0; transform: translate(-50%, 14px); }
+  }
+
+  /* ---------- STORY LAYOUT ---------- */
+  .story {
+    display: grid;
+    grid-template-columns: minmax(340px, 44%) 1fr;
+    align-items: start;
+  }
+
+  .narrative {
+    padding: 0 clamp(20px, 4vw, 56px) 40px clamp(24px, 6vw, 96px);
+  }
+
+  .map-col { position: relative; }
+
+  .map-sticky {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    width: 100%;
+  }
+
+  #map {
+    width: 100%;
+    height: 100%;
+    background: #05070a;
+  }
+
+  .hud {
+    position: absolute;
+    left: 16px;
+    top: 16px;
+    z-index: 1000;
+    background: rgba(7, 9, 12, 0.82);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 0.85rem;
+    backdrop-filter: blur(6px);
+    max-width: 280px;
+    pointer-events: none;
+  }
+
+  .hud strong { color: var(--accent); font-weight: 600; }
+
+  /* ---------- CHAPTERS ---------- */
+  .chapter {
+    min-height: 90vh;
+    display: flex;
+    align-items: center;
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 30px 32px;
+    width: 100%;
+    transition: opacity 0.4s ease, border-color 0.4s ease, transform 0.4s ease;
+    opacity: 0.35;
+    transform: translateX(-4px);
+  }
+
+  .chapter.active .card {
+    opacity: 1;
+    transform: none;
+    border-color: rgba(254, 178, 76, 0.45);
+    box-shadow: 0 0 0 1px rgba(254, 178, 76, 0.15), 0 20px 50px rgba(0, 0, 0, 0.5);
+  }
+
+  .chapter-num {
+    font-family: "Fraunces", serif;
+    font-size: 0.9rem;
+    color: var(--accent);
+    margin-bottom: 8px;
+    letter-spacing: 0.08em;
+  }
+
+  .chapter-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+  }
+
+  .tag {
+    font-size: 0.75rem;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    color: #c4cbd4;
+  }
+
+  .tag.sub { border-color: rgba(252, 78, 42, 0.5); color: #fc8a6b; }
+  .tag.abr { border-color: rgba(77, 163, 255, 0.5); color: var(--abr); }
+
+  .big-value {
+    font-family: "Fraunces", serif;
+    font-size: 2.2rem;
+    font-weight: 800;
+    color: #fc4e2a;
+    margin: 10px 0 4px;
+  }
+
+  .big-value.abr { color: var(--abr); }
+
+  /* ---------- SECTIONS INSIDE NARRATIVE ---------- */
+  .block {
+    padding: 60px 0 20px;
+    border-top: 1px solid var(--line);
+    margin-top: 40px;
+  }
+
+  .block > p.intro { color: var(--muted); margin-bottom: 24px; }
+
+  /* Rankings */
+  .bar-row {
+    display: block;
+    width: 100%;
+    background: none;
+    border: none;
+    color: inherit;
+    text-align: left;
+    padding: 10px 0;
+    cursor: pointer;
+    font: inherit;
+  }
+
+  .bar-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.92rem;
+    margin-bottom: 6px;
+  }
+
+  .bar-head span:last-child { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  .bar-track {
+    height: 10px;
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 1s ease;
+  }
+
+  .bar-row small { display: block; margin-top: 4px; }
+  .bar-row:hover .bar-head span:first-child { color: var(--accent); }
+
+  /* Gallery */
+  .gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 14px;
+  }
+
+  .gallery-card {
+    background: linear-gradient(160deg, rgba(255,255,255,0.05), rgba(255,255,255,0.01));
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 18px;
+    cursor: pointer;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+
+  .gallery-card:hover, .gallery-card:focus-visible {
+    transform: translateY(-3px);
+    border-color: var(--accent);
+    outline: none;
+  }
+
+  .gallery-card .g-type {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-bottom: 8px;
+  }
+
+  .gallery-card .g-type.sub { color: #fc8a6b; }
+  .gallery-card .g-type.abr { color: var(--abr); }
+
+  .gallery-card h3 { font-size: 1.05rem; margin-bottom: 6px; }
+  .gallery-card .g-value { font-family: "Fraunces", serif; font-size: 1.5rem; font-weight: 800; }
+
+  /* ---------- METHODOLOGY ---------- */
+  .methodology {
+    padding: 100px clamp(24px, 6vw, 96px);
+    border-top: 1px solid var(--line);
+    background: #06080b;
+  }
+
+  .method-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 18px;
+    margin-top: 32px;
+    max-width: 1100px;
+  }
+
+  .method-card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 24px;
+  }
+
+  .method-card ul { padding-left: 18px; margin: 8px 0 0; color: #c4cbd4; }
+  .method-card li { margin-bottom: 8px; }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 6px;
+    font-size: 0.9rem;
+  }
+
+  .swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  footer {
+    padding: 30px clamp(24px, 6vw, 96px) 60px;
+    color: var(--muted);
+    font-size: 0.85rem;
+    border-top: 1px solid var(--line);
+  }
+
+  /* ---------- MAP OVERLAYS ---------- */
+  .leaflet-container { background: #05070a; font-family: "Inter", sans-serif; }
+
+  .pin-wrap { background: none; border: none; }
+
+  .pin-dot {
+    position: relative;
+    border-radius: 50%;
+    border: 2px solid #07090c;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #07090c;
+    font-weight: 700;
+    font-size: 11px;
+    box-shadow: 0 0 12px rgba(0, 0, 0, 0.6);
+  }
+
+  .pin-dot::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+    border-radius: 50%;
+    border: 2px solid var(--c);
+    animation: pulse 2s ease-out infinite;
+    pointer-events: none;
+  }
+
+  @keyframes pulse {
+    0% { transform: scale(0.6); opacity: 0.9; }
+    100% { transform: scale(1.8); opacity: 0; }
+  }
+
+  .leaflet-popup-content-wrapper {
+    background: #0d1116;
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+
+  .leaflet-popup-tip { background: #0d1116; }
+  .leaflet-popup-content { margin: 12px 14px; font-size: 0.85rem; line-height: 1.5; }
+  .leaflet-popup-content strong { font-family: "Fraunces", serif; font-size: 1rem; }
+
+  .map-ui {
+    background: rgba(7, 9, 12, 0.88);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.82rem;
+    backdrop-filter: blur(6px);
+  }
+
+  .map-ui label { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; cursor: pointer; }
+  .map-ui button {
+    background: none;
+    border: 1px solid var(--line);
+    color: var(--text);
+    border-radius: 6px;
+    padding: 4px 10px;
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.78rem;
+  }
+  .map-ui button:hover { border-color: var(--accent); }
+
+  .legend-box { line-height: 1.8; }
+  .legend-box i {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    margin-right: 8px;
+    border-radius: 3px;
+    vertical-align: middle;
+  }
+
+  /* ---------- RESPONSIVE ---------- */
   @media (max-width: 900px) {
-    .app { grid-template-columns: 1fr; grid-template-rows: auto auto auto auto auto; height: auto; }
-    #map { height: 60vh; }
-    aside.kiri, aside.kanan { border: none; }
+    .story { grid-template-columns: 1fr; }
+    .map-col { order: -1; }
+    .map-sticky { height: 46vh; }
+    .narrative { padding: 0 20px 40px; }
+    .chapter { min-height: 60vh; }
+    .hud { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pin-dot::after, .scroll-cue .mouse::after { animation: none; }
+    .card, .bar-fill { transition: none; }
   }
 </style>
 </head>
 <body>
-<div class="app">
 
-  <header>
-    <h1>PENURUNAN MUKA TANAH <span>·</span> ABRASI PULAU JAWA</h1>
-    <div class="filters" id="filter"></div>
-  </header>
+<!-- ================= HERO ================= -->
+<header class="hero">
+  <div class="eyebrow">Pantai Utara Jawa · 2015–2026</div>
+  <h1>Tanah yang Turun,<br>Pantai yang Mundur</h1>
+  <p class="lede">
+    Penurunan muka tanah dan abrasi pantai kini berjalan bersamaan di sepanjang pantai utara Jawa.
+    Ikuti cerita ini untuk melihat di mana tanah turun paling cepat dan di mana garis pantai terkikis.
+  </p>
 
-  <aside class="kiri">
-    <div class="kartu-stat">
-      <div class="stat"><small>Lokasi penurunan</small><strong id="statTotal">-</strong></div>
-      <div class="stat merah"><small>Laju tertinggi</small><strong id="statMax">-</strong></div>
-      <div class="stat merah"><small>Di atas 10 cm/th</small><strong id="statKritis">-</strong></div>
-      <div class="stat biru"><small>Luas abrasi</small><strong id="statAbrasi">-</strong></div>
+  <div class="stats">
+    <div class="stat sub">
+      <div class="num">15,2</div>
+      <small>cm/tahun laju penurunan tertinggi (Semarang Utara, InSAR 2015–2025)</small>
     </div>
-    <p class="status" id="statusAbrasi"></p>
-
-    <h3 class="bagian">Laju penurunan muka tanah</h3>
-    <table>
-      <thead><tr><th>Wilayah</th><th style="text-align:right">cm/tahun</th></tr></thead>
-      <tbody id="tabel"></tbody>
-    </table>
-
-    <h3 class="bagian">Luas abrasi terdata</h3>
-    <table>
-      <thead><tr><th>Wilayah</th><th style="text-align:right">Luas</th></tr></thead>
-      <tbody id="tabelAbrasi"></tbody>
-    </table>
-  </aside>
-
-  <div id="map"></div>
-
-  <aside class="kanan">
-    <div class="tag" id="kartuTag">Lokasi terpilih</div>
-    <h2 id="kartuJudul">-</h2>
-    <div class="nilai-besar" id="kartuNilai">-</div>
-    <p id="kartuDeskripsi"></p>
-    <div class="meta" id="kartuMeta"></div>
-    <div class="pagin">
-      <button id="btnPrev">‹ Sebelumnya</button>
-      <span id="halaman">1 / 1</span>
-      <button id="btnNext">Berikutnya ›</button>
+    <div class="stat sub">
+      <div class="num">13</div>
+      <small>wilayah subsidensi yang dipantau dalam dataset ini</small>
     </div>
-    <button class="tombol-utama" id="btnPusat">Pusatkan di peta</button>
-  </aside>
+    <div class="stat abr">
+      <div class="num">1.287</div>
+      <small>ha total area abrasi terpetakan (Pesisir Kendal 1.115 ha + Tanjung Pontang 172 ha)</small>
+    </div>
+  </div>
 
-  <footer>
-    <span class="judul">Legenda</span>
-    <span class="item"><span class="kotak" style="background:#b10026"></span>≥ 10 cm/tahun</span>
-    <span class="item"><span class="kotak" style="background:#fc4e2a"></span>5–10 cm/tahun</span>
-    <span class="item"><span class="kotak" style="background:#feb24c"></span>1–5 cm/tahun</span>
-    <span class="item"><span class="kotak" style="background:#41ab5d"></span>&lt; 1 cm/tahun</span>
-    <span class="item"><span class="lingkaran"></span>Luas abrasi terdata (proporsional)</span>
-    <span style="margin-left:auto;color:#8193a4">Sumber: InSAR, GPS, GNSS CORS, Badan Geologi, BRIN, KLH Kendal</span>
-  </footer>
+  <a class="scroll-cue" href="#cerita">
+    <span class="mouse"></span>
+    Gulir untuk memulai cerita
+  </a>
+</header>
 
-</div>
+<!-- ================= STORY (narrative left, sticky map right) ================= -->
+<main id="cerita" class="story">
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script>
-// ===== Data penurunan muka tanah (cm/tahun) =====
-const data = [
-  { nama: "Semarang Utara (Genuk, Tanjung Mas, Kaligawe)", lat: -6.98, lng: 110.43, nilai: 15.2, tampil: "Hingga 15,2",
-    deskripsi: "Penurunan tertinggi di Jawa menurut data InSAR. Wilayah pesisir ini paling cepat kehilangan elevasi.",
-    periode: "InSAR 2015–2025", sumber: "InSAR 2015–2025" },
-  { nama: "Sidoarjo", lat: -7.45, lng: 112.72, nilai: 14, tampil: "14",
-    deskripsi: "Salah satu laju penurunan tertinggi di pantura Jawa menurut kompilasi data geospasial.",
-    periode: "2017–2023", sumber: "BRIN, Mei 2026" },
-  { nama: "Demak (Sayung)", lat: -6.90, lng: 110.53, nilai: 12, tampil: "±12",
-    deskripsi: "Laju sekitar 1 cm per bulan. Air laut kini masuk 5–6 km ke daratan Demak, menggenangi sawah dan permukiman.",
-    periode: "2024", sumber: "Badan Geologi, 2024" },
-  { nama: "Pekalongan", lat: -6.89, lng: 109.67, nilai: 5.5, tampil: "5–6",
-    deskripsi: "Penurunan tanah berlangsung stabil di kawasan pesisir dan perkotaan Pekalongan.",
-    periode: "2024–2025", sumber: "Badan Geologi, 2024–2025" },
-  { nama: "Brebes", lat: -6.88, lng: 109.04, nilai: 7, tampil: "7",
-    deskripsi: "Penurunan tanah tercatat di pesisir Brebes pada kompilasi geospasial 2017–2023.",
-    periode: "2017–2023", sumber: "BRIN, Mei 2026" },
-  { nama: "Bandung Raya", lat: -6.92, lng: 107.61, nilai: 5, tampil: "> 5",
-    deskripsi: "Penurunan di atas 5 cm per tahun tercatat di kawasan Bandung Raya.",
-    periode: "Desember 2025", sumber: "Badan Geologi, Des 2025" },
-  { nama: "Surabaya Timur & Utara", lat: -7.23, lng: 112.75, nilai: 5, tampil: "> 5",
-    deskripsi: "Penurunan di atas 5 cm per tahun tercatat di Surabaya bagian timur dan utara.",
-    periode: "Desember 2025", sumber: "Badan Geologi, Des 2025" },
-  { nama: "Semarang Selatan & Tengah", lat: -7.00, lng: 110.41, nilai: 4.5, tampil: "2–7",
-    deskripsi: "Rentang laju 2–7 cm per tahun. Nilai pada peta memakai titik tengah rentang tersebut.",
-    periode: "InSAR 2015–2025", sumber: "InSAR 2015–2025" },
-  { nama: "Cirebon", lat: -6.73, lng: 108.56, nilai: 6, tampil: "6",
-    deskripsi: "Penurunan tanah tercatat dalam kompilasi geospasial. BRIN juga mencatat banjir yang meluas di wilayah ini (Mei 2026).",
-    periode: "2017–2023", sumber: "BRIN, Mei 2026" },
-  { nama: "Indramayu", lat: -6.33, lng: 108.32, nilai: 6, tampil: "6",
-    deskripsi: "Penurunan tanah tercatat di pesisir Indramayu. Abrasi juga mengikis jalan desa di Krangkeng.",
-    periode: "2017–2023", sumber: "BRIN, Mei 2026" },
-  { nama: "Serang", lat: -6.12, lng: 106.15, nilai: 6, tampil: "6",
-    deskripsi: "Penurunan tanah tercatat di pesisir Serang, berdekatan dengan lokasi abrasi Tanjung Pontang.",
-    periode: "2017–2023", sumber: "BRIN, Mei 2026" },
-  { nama: "Jakarta Utara", lat: -6.12, lng: 106.85, nilai: 2.6, tampil: "0,05–5,17",
-    deskripsi: "Laju terkini lebih rendah dibanding periode 1997–2005 yang mencapai 1–20 cm per tahun.",
-    periode: "GPS 2015–2023", sumber: "GPS 2015–2023" },
-  { nama: "Pati (stasiun CORS)", lat: -6.75, lng: 111.04, nilai: 0.99, tampil: "0,99",
-    deskripsi: "Pengukuran di stasiun GNSS CORS. Laju tercatat di bawah 1 cm per tahun.",
-    periode: "GNSS CORS 2021–2025", sumber: "GNSS CORS 2021–2025" }
-];
+  <div class="narrative">
 
-// ===== Data luas abrasi (hektare) =====
-// Lingkaran dibuat proporsional terhadap luas. Ini bukan batas poligon hasil analisis.
-const abrasi = [
-  { nama: "Pesisir Kendal", lat: -6.90, lng: 110.25, ha: 1115, periode: "Sampai 2010",
-    deskripsi: "KLH Kabupaten Kendal mencatat abrasi di pesisir Kendal meluas hingga sekitar 1.115 hektare.",
-    sumber: "KLH Kab. Kendal (dikutip jurnal 2022)" },
-  { nama: "Tanjung Pontang (Serang)", lat: -6.02, lng: 106.28, ha: 172, periode: "Konteks 2000–2024",
-    deskripsi: "Daratan seluas 1,72 km² tererosi akibat pembelokan aliran Sungai Ciujung Baru. Periode pastinya tidak dirinci dalam sumber.",
-    sumber: "BRIN, Mei 2026" },
-  { nama: "Jakarta Utara (pesisir)", lat: -6.11, lng: 106.85, ha: 0, periode: "1990–2021",
-    deskripsi: "Analisis Landsat menunjukkan garis pantai cenderung maju (akresi neto), sehingga tidak ada luas daratan hilang bersih.",
-    sumber: "Jurnal JICE Vol. 4 No. 1, 2024" }
-];
+    <!-- Chapter 1 -->
+    <section class="chapter" data-title="Pantai Utara Jawa"
+             data-lat="-7.2" data-lng="110.4" data-zoom="7" data-layers="all">
+      <div class="card">
+        <div class="chapter-num">BAB 01</div>
+        <h2>Pantai utara yang bergerak ke dua arah</h2>
+        <p>Di satu sisi, daratan di banyak kota pesisir turun karena air tanah dan beban bangunan. Di sisi lain, ombak dan arus mengikis garis pantai di beberapa titik.</p>
+        <p>Peta menampilkan titik penurunan muka tanah beserta area abrasi yang terpetakan.</p>
+        <div class="chapter-meta"><span class="tag sub">Subsidensi</span><span class="tag abr">Abrasi</span></div>
+      </div>
+    </section>
 
-const warna = { a: "#b10026", b: "#fc4e2a", c: "#feb24c", d: "#41ab5d" };
-const namaKelas = { a: "≥ 10 cm/tahun", b: "5–10 cm/tahun", c: "1–5 cm/tahun", d: "< 1 cm/tahun" };
-function kelas(v) {
-  if (v >= 10) return "a";
-  if (v >= 5) return "b";
-  if (v >= 1) return "c";
-  return "d";
-}
-const BIRU = "#2b8cff";
+    <!-- Chapter 2 -->
+    <section class="chapter" data-title="Semarang Utara — 15,2 cm/tahun"
+             data-lat="-6.9700" data-lng="110.4450" data-zoom="13" data-layers="subsidence">
+      <div class="card">
+        <div class="chapter-num">BAB 02</div>
+        <h2>Semarang Utara: laju tertinggi</h2>
+        <p>Kawasan Genuk, Tanjung Mas, dan Kaligawe mencatat penurunan hingga 15,2 cm per tahun dalam periode InSAR 2015–2025. Angka ini setara sekitar 1,5 meter dalam satu dekade jika laju tetap.</p>
+        <div class="big-value">15,2 cm/tahun</div>
+        <small>Sumber: InSAR 2015–2025</small>
+        <div class="chapter-meta"><span class="tag sub">Subsidensi ≥ 10 cm/tahun</span></div>
+      </div>
+    </section>
 
-const urut = [...data].sort((a, b) => b.nilai - a.nilai);
-urut.forEach(d => d.kelas = kelas(d.nilai));
+    <!-- Chapter 3 -->
+    <section class="chapter" data-title="Demak (Sayung) — ~12 cm/tahun"
+             data-lat="-6.8900" data-lng="110.5300" data-zoom="12" data-layers="subsidence">
+      <div class="card">
+        <div class="chapter-num">BAB 03</div>
+        <h2>Demak dan Sayung di tepi delta</h2>
+        <p>Di Sayung, penurunan sekitar 12 cm per tahun berdekatan dengan tambak dan permukiman yang rawan rob. Kombinasi penurunan tanah dan kenaikan muka air laut mempercepat genangan.</p>
+        <div class="big-value">~12 cm/tahun</div>
+        <small>Sumber: Badan Geologi, 2024</small>
+      </div>
+    </section>
 
-// ===== Statistik =====
-const totalHa = abrasi.reduce((s, a) => s + a.ha, 0);
-document.getElementById("statTotal").textContent = data.length;
-document.getElementById("statMax").textContent = "15,2 cm";
-document.getElementById("statKritis").textContent = data.filter(d => d.nilai >= 10).length;
-document.getElementById("statAbrasi").textContent = totalHa.toLocaleString("id-ID") + " ha";
-document.getElementById("statusAbrasi").textContent =
-  "Luas abrasi gabungan dari beberapa sumber dengan periode berbeda. Angka ini belum mencakup seluruh pesisir Jawa 1990–2026.";
+    <!-- Chapter 4 -->
+    <section class="chapter" data-title="Sidoarjo — 14 cm/tahun"
+             data-lat="-7.4478" data-lng="112.7183" data-zoom="12" data-layers="subsidence">
+      <div class="card">
+        <div class="chapter-num">BAB 04</div>
+        <h2>Sidoarjo: penurunan di kawasan industri</h2>
+        <p>Sidoarjo mencatat 14 cm per tahun, menjadikannya salah satu laju penurunan tertinggi dalam dataset. Pemantauan BRIN mencakup periode 2017–2023.</p>
+        <div class="big-value">14 cm/tahun</div>
+        <small>Sumber: BRIN, 2017–2023</small>
+      </div>
+    </section>
 
-// ===== Peta =====
-const map = L.map("map").setView([-7.2, 110.2], 8);
+    <!-- Chapter 5 -->
+    <section class="chapter" data-title="Pesisir Kendal — abrasi ~1.115 ha"
+             data-lat="-6.9200" data-lng="110.2000" data-zoom="12" data-layers="abrasion">
+      <div class="card">
+        <div class="chapter-num">BAB 05</div>
+        <h2>Pesisir Kendal: abrasi dalam skala luas</h2>
+        <p>Pesisir Kendal tercatat mengalami abrasi seluas sekitar 1.115 hektare. Lingkaran putus-putus pada peta menunjukkan area ini, dengan jari-jari dihitung dari luas sehingga sebanding dengan besarnya dampak.</p>
+        <div class="big-value abr">~1.115 ha</div>
+        <small>Sumber: KLH Kab. Kendal, 2010</small>
+      </div>
+    </section>
 
-L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
-  attribution: "Tiles &copy; Esri, Maxar, Earthstar Geographics", maxZoom: 19
-}).addTo(map);
+    <!-- Chapter 6 -->
+    <section class="chapter" data-title="Tanjung Pontang — 1,72 km²"
+             data-lat="-6.0200" data-lng="106.3500" data-zoom="12" data-layers="abrasion">
+      <div class="card">
+        <div class="chapter-num">BAB 06</div>
+        <h2>Tanjung Pontang: pengikisan terbaru</h2>
+        <p>Di Serang, BRIN mencatat abrasi seluas 1,72 km² (172 ha). Data ini dirilis pada Mei 2026 dan merupakan pemetaan yang paling baru dalam cerita ini.</p>
+        <div class="big-value abr">1,72 km²</div>
+        <small>Sumber: BRIN, Mei 2026</small>
+      </div>
+    </section>
 
-L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", {
-  maxZoom: 19, opacity: 0.8
-}).addTo(map);
-
-const grupArea = L.layerGroup().addTo(map);
-const grupAbrasi = L.layerGroup().addTo(map);
-let filterAktif = "semua";
-let indeksAktif = 0;
-let indeksAbrasi = -1;
-
-urut.forEach((d, i) => {
-  const w = d.kelas === "a" ? 0.07 : 0.05;
-  const h = d.kelas === "a" ? 0.05 : 0.04;
-  const kotak = L.rectangle(
-    [[d.lat - h, d.lng - w], [d.lat + h, d.lng + w]],
-    { color: warna[d.kelas], weight: 1.5, dashArray: "4 3", fillColor: warna[d.kelas], fillOpacity: 0.35 }
-  );
-  kotak.bindTooltip(`${d.nama}: ${d.tampil} cm/th`, { className: "label-area", sticky: true });
-  kotak.on("click", () => pilih(i));
-  d.kotak = kotak;
-});
-
-abrasi.forEach((a, i) => {
-  if (a.ha > 0) {
-    a.lingkaran = L.circle([a.lat, a.lng], {
-      radius: Math.sqrt((a.ha * 10000) / Math.PI),
-      color: BIRU, weight: 2, dashArray: "6 4", fillColor: BIRU, fillOpacity: 0.35
-    });
-  } else {
-    a.lingkaran = L.circleMarker([a.lat, a.lng], {
-      radius: 6, color: "#9fb0c0", weight: 1, fillColor: "#9fb0c0", fillOpacity: 0.6
-    });
-  }
-  a.lingkaran.bindTooltip(`${a.nama}: ${a.ha > 0 ? a.ha.toLocaleString("id-ID") + " ha" : "akresi neto"}`, { className: "label-area", sticky: true });
-  a.lingkaran.on("click", () => pilihAbrasi(i));
-  a.lingkaran.addTo(grupAbrasi);
-});
-
-function terapkanFilter() {
-  grupArea.clearLayers();
-  urut.forEach(d => {
-    if (filterAktif === "semua" || filterAktif === d.kelas) d.kotak.addTo(grupArea);
-  });
-  renderTabel();
-}
-
-const opsiFilter = [
-  { id: "semua", label: "Semua" },
-  { id: "a", label: "≥ 10" },
-  { id: "b", label: "5–10" },
-  { id: "c", label: "1–5" },
-  { id: "d", label: "< 1" }
-];
-const boxFilter = document.getElementById("filter");
-opsiFilter.forEach(o => {
-  const btn = document.createElement("button");
-  btn.textContent = o.label;
-  btn.dataset.id = o.id;
-  if (o.id === filterAktif) btn.classList.add("aktif");
-  btn.onclick = () => {
-    filterAktif = o.id;
-    document.querySelectorAll(".filters button").forEach(b => b.classList.toggle("aktif", b.dataset.id === o.id));
-    terapkanFilter();
-  };
-  boxFilter.appendChild(btn);
-});
-
-function renderTabel() {
-  const tbody = document.getElementById("tabel");
-  tbody.innerHTML = "";
-  urut.forEach((d, i) => {
-    if (filterAktif !== "semua" && filterAktif !== d.kelas) return;
-    const tr = document.createElement("tr");
-    tr.className = "baris" + (i === indeksAktif ? " aktif" : "");
-    tr.innerHTML = `
-      <td><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${warna[d.kelas]};margin-right:6px"></span>${d.nama}</td>
-      <td class="angka" style="color:${warna[d.kelas]}">${d.tampil}</td>`;
-    tr.onclick = () => pilih(i);
-    tbody.appendChild(tr);
-  });
-
-  const tbA = document.getElementById("tabelAbrasi");
-  tbA.innerHTML = "";
-  abrasi.forEach((a, i) => {
-    const tr = document.createElement("tr");
-    tr.className = "baris" + (i === indeksAbrasi ? " aktif" : "");
-    tr.innerHTML = `
-      <td><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${a.ha > 0 ? BIRU : "#9fb0c0"};margin-right:6px"></span>${a.nama}</td>
-      <td class="angka" style="color:${a.ha > 0 ? BIRU : "#9fb0c0"}">${a.ha > 0 ? a.ha.toLocaleString("id-ID") + " ha" : "Akresi"}</td>`;
-    tr.onclick = () => pilihAbrasi(i);
-    tbA.appendChild(tr);
-  });
-}
-
-function isiKartu({ tag, judul, nilai, warnaNilai, deskripsi, meta }) {
-  document.getElementById("kartuTag").textContent = tag;
-  document.getElementById("kartuJudul").textContent = judul;
-  document.getElementById("kartuNilai").innerHTML = `<span style="color:${warnaNilai}">${nilai}</span>`;
-  document.getElementById("kartuDeskripsi").textContent = deskripsi;
-  document.getElementById("kartuMeta").innerHTML = meta;
-}
-
-function pilih(i) {
-  indeksAbrasi = -1;
-  indeksAktif = i;
-  const d = urut[i];
-  urut.forEach((o, j) => {
-    if (j === i) o.kotak.setStyle({ weight: 3, dashArray: null, fillOpacity: 0.55 });
-    else o.kotak.setStyle({ weight: 1.5, dashArray: "4 3", fillOpacity: 0.35 });
-  });
-
-  isiKartu({
-    tag: `Penurunan tanah · ${i + 1} dari ${urut.length}`,
-    judul: d.nama,
-    nilai: `${d.tampil} <span style="font-size:14px;color:#8193a4">cm/tahun</span>`,
-    warnaNilai: warna[d.kelas],
-    deskripsi: d.deskripsi,
-    meta: `<div><b>Kategori:</b> ${namaKelas[d.kelas]}</div>
-           <div><b>Periode:</b> ${d.periode}</div>
-           <div><b>Sumber:</b> ${d.sumber}</div>`
-  });
-  document.getElementById("halaman").textContent = `${i + 1} / ${urut.length}`;
-  document.getElementById("btnPrev").disabled = i === 0;
-  document.getElementById("btnNext").disabled = i === urut.length - 1;
-
-  renderTabel();
-  map.flyTo([d.lat, d.lng], 10, { duration: 0.8 });
-}
-
-function pilihAbrasi(i) {
-  indeksAbrasi = i;
-  indeksAktif = -1;
-  const a = abrasi[i];
-  isiKartu({
-    tag: `Abrasi terdata · ${i + 1} dari ${abrasi.length}`,
-    judul: a.nama,
-    nilai: a.ha > 0 ? `${a.ha.toLocaleString("id-ID")} <span style="font-size:14px;color:#8193a4">hektare</span>` : "Akresi neto",
-    warnaNilai: a.ha > 0 ? BIRU : "#9fb0c0",
-    deskripsi: a.deskripsi,
-    meta: `<div><b>Periode:</b> ${a.periode}</div>
-           <div><b>Sumber:</b> ${a.sumber}</div>
-           <div><b>Catatan:</b> Lingkaran biru proporsional terhadap luas, bukan batas poligon.</div>`
-  });
-  document.getElementById("halaman").textContent = `${i + 1} / ${abrasi.length}`;
-  document.getElementById("btnPrev").disabled = i === 0;
-  document.getElementById("btnNext").disabled = i === abrasi.length - 1;
-
-  renderTabel();
-  map.flyTo([a.lat, a.lng], 10, { duration: 0.8 });
-}
-
-document.getElementById("btnPrev").onclick = () => {
-  if (indeksAbrasi >= 0) { if (indeksAbrasi > 0) pilihAbrasi(indeksAbrasi - 1); }
-  else if (indeksAktif > 0) pilih(indeksAktif - 1);
-};
-document.getElementById("btnNext").onclick = () => {
-  if (indeksAbrasi >= 0) { if (indeksAbrasi < abrasi.length - 1) pilihAbrasi(indeksAbrasi + 1); }
-  else if (indeksAktif < urut.length - 1) pilih(indeksAktif + 1);
-};
-document.getElementById("btnPusat").onclick = () => {
-  if (indeksAbrasi >= 0) map.flyTo([abrasi[indeksAbrasi].lat, abrasi[indeksAbrasi].lng], 10, { duration: 0.8 });
-  else map.flyTo([urut[indeksAktif].lat, urut[indeksAktif].lng], 10, { duration: 0.8 });
-};
-
-// ===== Lapisan poligon abrasi (opsional) =====
-// Jika Anda punya hasil Landsat/MNDWI dalam bentuk GeoJSON, simpan sebagai abrasi_1990_2026.geojson
-// di folder yang sama. Properti per fitur: wilayah, luas_ha, tahun.
-const lapisanPoligon = L.geoJSON(null, {
-  style: { color: BIRU, weight: 1, fillColor: BIRU, fillOpacity: 0.55 },
-  onEachFeature: (f, layer) => {
-    const p = f.properties || {};
-    layer.bindTooltip(`${p.wilayah ?? "Area"}: ${p.luas_ha ?? "?"} ha (${p.tahun ?? "1990–2026"})`, { sticky: true, className: "label-area" });
-  }
-}).addTo(map);
-
-L.control.layers(null, {
-  "Lingkaran luas abrasi terdata": grupAbrasi,
-  "Poligon abrasi 1990–2026 (GeoJSON)": lapisanPoligon
-}, { collapsed: false, position: "topright" }).addTo(map);
-
-fetch("abrasi_1990_2026.geojson")
-  .then(r => { if (!r.ok) throw new Error(); return r.json(); })
-  .then(geo => {
-    lapisanPoligon.addData(geo);
-    let ha = 0;
-    (geo.features || []).forEach(f => { ha += Number(f.properties?.luas_ha) || 0; });
-    const gabung = totalHa + ha;
-    document.getElementById("statAbrasi").textContent = gabung.toLocaleString("id-ID") + " ha";
-    document.getElementById("statusAbrasi").textContent =
-      `Termasuk ${(geo.features || []).length} poligon abrasi dari file GeoJSON hasil analisis.`;
-  })
-  .catch(() => {});
-
-// ===== Mulai =====
-terapkanFilter();
-pilih(0);
-</script>
-</body>
-</html>
+    <!-- Chapter 7 -->
+    <section class="chapter" data-title="Jakarta Utara — penurunan dan akresi"
+             data-lat="-6.1214" data-lng="106.8800" data-zoom="12" data-layers="subsidence,abrasion">
+      <div class="card">
+        <div class="chapter-num">BAB 07</div>
+        <h2>Jakarta Utara: dua cerita sekaligus</h2>
+        <p>Penurunan tanah di Jakarta Utara tercatat 0,05–5,17 cm per tahun (GPS 2015–2023), dengan catatan historis 1–20 cm per tahun pada 1997–2005. Di sisi lain, garis pantai justru bertambah (akresi bersih) sepanjang 1990–2021.</p>
+        <p class="muted">Akresi tidak memiliki luas tetap, sehingga ditampilkan sebagai penanda, bukan lingkaran.</p>
+        <div class="chapter-meta"><span class="tag sub">Subsidensi</span><span class="
