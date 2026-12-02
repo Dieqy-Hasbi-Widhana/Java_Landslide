@@ -3,33 +3,32 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Peta Penurunan Muka Tanah di Pulau Jawa</title>
+<title>Penurunan Muka Tanah di Pulau Jawa</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f4f4f2; color: #1a1a1a; }
-  header { padding: 16px 20px; background: #1d3557; color: #fff; }
-  header h1 { margin: 0; font-size: 1.4rem; }
-  header p { margin: 4px 0 0; font-size: .9rem; opacity: .9; }
-  .wrap { display: flex; height: calc(100vh - 88px); min-height: 520px; }
-  aside { width: 340px; overflow-y: auto; background: #fff; border-right: 1px solid #ddd; padding: 14px; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f4f6f8; color: #222; }
+  header { background: #1d3557; color: #fff; padding: 12px 20px; }
+  header h1 { margin: 0; font-size: 20px; }
+  header p { margin: 4px 0 0; font-size: 13px; opacity: 0.9; }
+  .wrap { display: flex; height: calc(100vh - 70px); min-height: 500px; }
+  aside { width: 300px; background: #fff; overflow-y: auto; padding: 14px; border-right: 1px solid #ddd; }
   #map { flex: 1; }
-  h3 { margin: 16px 0 8px; font-size: 1rem; }
-  .filters button { margin: 3px 4px 3px 0; padding: 6px 10px; border: 1px solid #bbb; background: #fff; border-radius: 16px; cursor: pointer; font-size: .8rem; }
-  .filters button.aktif { background: #1d3557; color: #fff; border-color: #1d3557; }
-  .legenda div { display: flex; align-items: center; gap: 8px; font-size: .85rem; margin: 4px 0; }
-  .dot { width: 14px; height: 14px; border-radius: 50%; display: inline-block; border: 1px solid #333; flex-shrink: 0; }
-  .item { padding: 9px; border-bottom: 1px solid #eee; cursor: pointer; }
+  .btns button { margin: 3px; padding: 5px 9px; border: 1px solid #bbb; background: #fff; border-radius: 4px; cursor: pointer; font-size: 12px; }
+  .btns button.aktif { background: #1d3557; color: #fff; border-color: #1d3557; }
+  h3 { font-size: 14px; margin: 16px 0 8px; }
+  .legenda div { display: flex; align-items: center; font-size: 13px; margin: 4px 0; }
+  .dot { width: 14px; height: 14px; border-radius: 50%; margin-right: 8px; border: 1px solid #333; display: inline-block; }
+  .item { padding: 8px; border-radius: 4px; cursor: pointer; margin-bottom: 6px; border: 1px solid #eee; }
   .item:hover { background: #f0f5fb; }
-  .item strong { display: block; font-size: .92rem; }
-  .item span { font-size: .8rem; color: #555; }
-  .popup h3 { margin: 0 0 4px; font-size: 1rem; }
-  .popup .laju { font-size: 1.05rem; font-weight: bold; margin: 4px 0; }
-  .popup p { margin: 4px 0; font-size: .85rem; }
-  .popup small { color: #555; }
-  @media (max-width: 760px) {
+  .item b { font-size: 13px; }
+  .item span { display: block; font-size: 12px; color: #555; }
+  .popup h4 { margin: 0 0 6px; font-size: 15px; }
+  .popup p { margin: 3px 0; font-size: 12px; }
+  .nilai { font-weight: bold; font-size: 14px; }
+  @media (max-width: 800px) {
     .wrap { flex-direction: column; height: auto; }
-    aside { width: 100%; max-height: 280px; }
+    aside { width: 100%; max-height: 260px; }
     #map { height: 70vh; }
   }
 </style>
@@ -38,229 +37,163 @@
 
 <header>
   <h1>Penurunan Muka Tanah di Pulau Jawa</h1>
-  <p>Ukuran dan warna penanda menunjukkan laju penurunan. Angka dari berbagai studi memakai periode dan metode berbeda, sehingga tidak sepenuhnya sebanding.</p>
+  <p>Ukuran dan warna penanda menunjukkan laju penurunan (cm/tahun). Klik penanda untuk detail.</p>
 </header>
 
 <div class="wrap">
   <aside>
-    <div class="filters" id="filters"></div>
+    <h3>Filter</h3>
+    <div class="btns" id="filter"></div>
 
     <h3>Legenda</h3>
-    <div class="legenda">
-      <div><span class="dot" style="background:#b10026"></span> 10 cm/tahun atau lebih</div>
-      <div><span class="dot" style="background:#fc4e2a"></span> 5 sampai 10 cm/tahun</div>
-      <div><span class="dot" style="background:#feb24c"></span> 1 sampai 5 cm/tahun</div>
-      <div><span class="dot" style="background:#41ab5d"></span> Kurang dari 1 cm/tahun</div>
-      <div><span class="dot" style="background:#9e9e9e"></span> Angka belum tersedia</div>
-    </div>
+    <div class="legenda" id="legenda"></div>
 
     <h3>Daftar lokasi</h3>
     <div id="daftar"></div>
   </aside>
-
   <div id="map"></div>
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-  // Data lokasi. "laju" berisi nilai tertinggi yang tercatat dalam cm/tahun (null jika belum ada angka).
-  const data = [
-    {
-      nama: "Semarang Utara (Genuk, Tanjung Mas, Kaligawe)",
-      lat: -6.9614, lon: 110.4417,
-      kategori: "Pesisir",
-      laju: 15.2,
-      labelLaju: "Hingga 15,2 cm/tahun",
-      periode: "InSAR 2015–2025",
-      catatan: "Rata-rata sekitar 11 cm/tahun pada 2014–2023. Zona penurunan tertinggi berada di pesisir Semarang sampai Demak.",
-      sumber: "Studi InSAR Semarang (ScienceDirect, 2026); MDPI (Subsiding Cities)"
-    },
-    {
-      nama: "Semarang Selatan dan Tengah",
-      lat: -7.0200, lon: 110.4000,
-      kategori: "Perkotaan",
-      laju: 7,
-      labelLaju: "2 sampai 7 cm/tahun",
-      periode: "InSAR 2015–2025",
-      catatan: "Penurunan lebih rendah dibanding pesisir utara, dengan beberapa zona mendekati stabil sekitar 1 cm/tahun.",
-      sumber: "Studi InSAR Semarang (ScienceDirect, 2026)"
-    },
-    {
-      nama: "Demak (Sayung)",
-      lat: -6.9083, lon: 110.5239,
-      kategori: "Pesisir",
-      laju: 12,
-      labelLaju: "Sekitar 1 cm per bulan (kira-kira 12 cm/tahun)",
-      periode: "Badan Geologi, 2024",
-      catatan: "Banjir rob permanen meluas dan merusak permukiman serta tambak.",
-      sumber: "Badan Geologi via Suara Merdeka (2024); Badan Geologi (2025)"
-    },
-    {
-      nama: "Pekalongan",
-      lat: -6.8886, lon: 109.6753,
-      kategori: "Pesisir",
-      laju: 6,
-      labelLaju: "5 sampai 6 cm/tahun",
-      periode: "Badan Geologi, 2024–2025",
-      catatan: "Penurunan 27 cm pada Maret 2020 sampai Maret 2025 (rata-rata 5,4 cm/tahun). Dusun Semonet di Wonokerto terendam rob setiap hari.",
-      sumber: "Badan Geologi (2025); Suara Merdeka (2024)"
-    },
-    {
-      nama: "Jakarta Utara",
-      lat: -6.1214, lon: 106.7900,
-      kategori: "Pesisir",
-      laju: 5.17,
-      labelLaju: "0,05 sampai 5,17 cm/tahun",
-      periode: "GPS 2015–2023",
-      catatan: "Penurunan di Jakarta dilaporkan melandai di cekungan air tanah dan relatif tidak terlihat sejak 2020. Pada 1997–2005 laju tercatat 1 sampai 20 cm/tahun.",
-      sumber: "Badan Geologi via Antara (Desember 2025)"
-    },
-    {
-      nama: "Bandung Raya",
-      lat: -6.9175, lon: 107.6191,
-      kategori: "Dataran tinggi",
-      laju: 5,
-      labelLaju: "Lebih dari 5 cm/tahun",
-      periode: "Badan Geologi, Desember 2025",
-      catatan: "Bukan kawasan pesisir. Penyebabnya gabungan endapan danau purba yang labil, urbanisasi, beban bangunan, dan pengambilan air tanah berlebihan.",
-      sumber: "Badan Geologi via Antara (Desember 2025)"
-    },
-    {
-      nama: "Surabaya Timur dan Utara",
-      lat: -7.2459, lon: 112.7378,
-      kategori: "Perkotaan",
-      laju: 5,
-      labelLaju: "Lebih dari 5 cm/tahun",
-      periode: "Badan Geologi, Desember 2025",
-      catatan: "Penurunan terjadi di bagian timur dan utara kota, dekat kawasan pesisir.",
-      sumber: "Badan Geologi via Antara (Desember 2025)"
-    },
-    {
-      nama: "Pati (stasiun CORS)",
-      lat: -6.7546, lon: 111.0379,
-      kategori: "Pesisir",
-      laju: 0.99,
-      labelLaju: "0,99 cm/tahun (9,94 mm/tahun)",
-      periode: "GNSS CORS 2021–2025",
-      catatan: "Nilai ini berasal dari stasiun GNSS permanen dan tercatat sebagai laju tertinggi di antara stasiun yang dianalisis dalam studi tersebut.",
-      sumber: "Analisis CORS Pantura Jawa (ITENAS, 2025)"
-    },
-    {
-      nama: "Muara Gembong (Bekasi)",
-      lat: -6.1467, lon: 107.0000,
-      kategori: "Pesisir",
-      laju: null,
-      labelLaju: "Angka belum tersedia",
-      periode: "BRIN, Mei 2026",
-      catatan: "Genangan meluas akibat kombinasi penurunan muka tanah dan kenaikan muka laut.",
-      sumber: "BRIN (Mei 2026)"
-    },
-    {
-      nama: "Cirebon",
-      lat: -6.7063, lon: 108.5571,
-      kategori: "Pesisir",
-      laju: null,
-      labelLaju: "Angka belum tersedia",
-      periode: "BRIN, Mei 2026",
-      catatan: "Termasuk wilayah pantura yang mengalami penurunan muka tanah dan berisiko tergenang permanen.",
-      sumber: "BRIN (Mei 2026)"
-    }
-  ];
+// ===== Data =====
+// nilai = angka untuk ukuran/warna (titik tengah bila berupa rentang), null = belum ada data
+const data = [
+  { nama: "Semarang Utara (Genuk, Tanjung Mas, Kaligawe)", lat: -6.98, lng: 110.43, nilai: 15.2,
+    tampil: "Hingga 15,2 cm/tahun", periode: "InSAR 2015–2025", catatan: "Wilayah pesisir dengan penurunan tercepat.", sumber: "InSAR 2015–2025" },
+  { nama: "Semarang Selatan & Tengah", lat: -7.00, lng: 110.41, nilai: 4.5,
+    tampil: "2–7 cm/tahun", periode: "InSAR 2015–2025", catatan: "Nilai penanda memakai titik tengah rentang.", sumber: "InSAR 2015–2025" },
+  { nama: "Demak (Sayung)", lat: -6.90, lng: 110.53, nilai: 12,
+    tampil: "±12 cm/tahun (±1 cm/bulan)", periode: "2024", catatan: "", sumber: "Badan Geologi, 2024" },
+  { nama: "Pekalongan", lat: -6.89, lng: 109.67, nilai: 5.5,
+    tampil: "5–6 cm/tahun", periode: "2024–2025", catatan: "", sumber: "Badan Geologi, 2024–2025" },
+  { nama: "Jakarta Utara", lat: -6.12, lng: 106.85, nilai: 2.6,
+    tampil: "0,05–5,17 cm/tahun", periode: "GPS 2015–2023", catatan: "Sebelumnya 1–20 cm/tahun (1997–2005).", sumber: "GPS 2015–2023" },
+  { nama: "Bandung Raya", lat: -6.92, lng: 107.61, nilai: 5,
+    tampil: "> 5 cm/tahun", periode: "Desember 2025", catatan: "", sumber: "Badan Geologi, Des 2025" },
+  { nama: "Surabaya Timur & Utara", lat: -7.23, lng: 112.75, nilai: 5,
+    tampil: "> 5 cm/tahun", periode: "Desember 2025", catatan: "", sumber: "Badan Geologi, Des 2025" },
+  { nama: "Pati (stasiun CORS)", lat: -6.75, lng: 111.04, nilai: 0.99,
+    tampil: "0,99 cm/tahun", periode: "GNSS CORS 2021–2025", catatan: "", sumber: "GNSS CORS 2021–2025" },
+  { nama: "Muara Gembong (Bekasi)", lat: -6.10, lng: 107.07, nilai: null,
+    tampil: "Belum ada data laju", periode: "Mei 2026", catatan: "Banjir dilaporkan meluas.", sumber: "BRIN, Mei 2026" },
+  { nama: "Cirebon", lat: -6.73, lng: 108.56, nilai: null,
+    tampil: "Belum ada data laju", periode: "Mei 2026", catatan: "Banjir dilaporkan meluas.", sumber: "BRIN, Mei 2026" }
+];
 
-  const warna = { x10: "#b10026", x5: "#fc4e2a", x1: "#feb24c", b1: "#41ab5d", tanpa: "#9e9e9e" };
-  const namaKelas = {
-    semua: "Semua",
-    x10: "≥ 10 cm/tahun",
-    x5: "5–10 cm/tahun",
-    x1: "1–5 cm/tahun",
-    b1: "< 1 cm/tahun",
-    tanpa: "Belum ada angka"
-  };
+// ===== Kategori & warna =====
+const warna = { a: "#b10026", b: "#fc4e2a", c: "#feb24c", d: "#41ab5d", na: "#9e9e9e" };
+const namaKelas = { a: "≥ 10 cm/tahun", b: "5–10 cm/tahun", c: "1–5 cm/tahun", d: "< 1 cm/tahun", na: "Belum ada data" };
 
-  function kelasOf(laju) {
-    if (laju === null) return "tanpa";
-    if (laju >= 10) return "x10";
-    if (laju >= 5) return "x5";
-    if (laju >= 1) return "x1";
-    return "b1";
-  }
+function kelas(v) {
+  if (v === null) return "na";
+  if (v >= 10) return "a";
+  if (v >= 5) return "b";
+  if (v >= 1) return "c";
+  return "d";
+}
+function radius(v) {
+  return v === null ? 7 : Math.min(30, 6 + v * 1.5);
+}
 
-  const map = L.map("map").setView([-7.4, 110.0], 8);
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
-    attribution: "&copy; OpenStreetMap &copy; CARTO",
-    maxZoom: 18
-  }).addTo(map);
-  L.control.scale({ imperial: false }).addTo(map);
+// ===== Peta =====
+const map = L.map("map").setView([-7.2, 110.4], 8);
 
-  const layer = L.layerGroup().addTo(map);
-  let aktif = "semua";
+// Citra satelit Esri (tanpa API key)
+L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+  attribution: "Tiles &copy; Esri, Maxar, Earthstar Geographics, dan komunitas GIS",
+  maxZoom: 19
+}).addTo(map);
 
-  function popupHtml(d) {
-    return `
-      <div class="popup">
-        <h3>${d.nama}</h3>
-        <small>${d.kategori}</small>
-        <p class="laju" style="color:${warna[kelasOf(d.laju)]}">${d.labelLaju}</p>
-        <p><strong>Periode:</strong> ${d.periode}</p>
-        <p>${d.catatan}</p>
-        <p><small><strong>Sumber:</strong> ${d.sumber}</small></p>
-      </div>`;
-  }
+// Label nama kota dan batas wilayah di atas citra
+L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", {
+  maxZoom: 19
+}).addTo(map);
 
-  function render() {
-    layer.clearLayers();
-    const list = data.filter(d => aktif === "semua" || kelasOf(d.laju) === aktif);
+const lapisan = L.layerGroup().addTo(map);
+const markers = [];
 
-    list.forEach(d => {
-      const k = kelasOf(d.laju);
-      const radius = d.laju === null ? 8 : Math.min(8 + d.laju * 1.5, 30);
-      L.circleMarker([d.lat, d.lon], {
-        radius: radius,
-        color: "#333",
-        weight: 1,
-        fillColor: warna[k],
-        fillOpacity: 0.75
-      }).bindPopup(popupHtml(d)).addTo(layer);
-    });
-
-    const daftar = document.getElementById("daftar");
-    daftar.innerHTML = list.map((d, i) => `
-      <div class="item" data-i="${data.indexOf(d)}">
-        <strong>${d.nama}</strong>
-        <span>${d.labelLaju}</span>
-      </div>`).join("");
-
-    daftar.querySelectorAll(".item").forEach(el => {
-      el.addEventListener("click", () => {
-        const d = data[el.dataset.i];
-        map.flyTo([d.lat, d.lon], 10);
-        layer.eachLayer(m => {
-          const ll = m.getLatLng();
-          if (ll.lat === d.lat && ll.lng === d.lon) m.openPopup();
-        });
-      });
-    });
-
-    if (list.length) {
-      map.fitBounds(L.latLngBounds(list.map(d => [d.lat, d.lon])).pad(0.2));
-    }
-  }
-
-  const filters = document.getElementById("filters");
-  Object.keys(namaKelas).forEach(key => {
-    const b = document.createElement("button");
-    b.textContent = namaKelas[key];
-    if (key === aktif) b.classList.add("aktif");
-    b.addEventListener("click", () => {
-      aktif = key;
-      filters.querySelectorAll("button").forEach(x => x.classList.remove("aktif"));
-      b.classList.add("aktif");
-      render();
-    });
-    filters.appendChild(b);
+data.forEach(d => {
+  const k = kelas(d.nilai);
+  const m = L.circleMarker([d.lat, d.lng], {
+    radius: radius(d.nilai),
+    color: "#222",
+    weight: 1,
+    fillColor: warna[k],
+    fillOpacity: 0.85
   });
+  m.bindPopup(`
+    <div class="popup">
+      <h4>${d.nama}</h4>
+      <p class="nilai" style="color:${warna[k]}">${d.tampil}</p>
+      <p><b>Kategori:</b> ${namaKelas[k]}</p>
+      <p><b>Periode:</b> ${d.periode}</p>
+      ${d.catatan ? `<p><b>Catatan:</b> ${d.catatan}</p>` : ""}
+      <p><b>Sumber:</b> ${d.sumber}</p>
+    </div>
+  `);
+  d.kelas = k;
+  d.marker = m;
+  markers.push(m);
+});
 
-  render();
+// ===== Filter =====
+let filterAktif = "semua";
+
+function terapkanFilter() {
+  lapisan.clearLayers();
+  data.forEach(d => {
+    if (filterAktif === "semua" || filterAktif === d.kelas) {
+      d.marker.addTo(lapisan);
+    }
+  });
+}
+
+const opsiFilter = [
+  { id: "semua", label: "Semua" },
+  { id: "a", label: "≥ 10" },
+  { id: "b", label: "5–10" },
+  { id: "c", label: "1–5" },
+  { id: "d", label: "< 1" },
+  { id: "na", label: "Belum ada data" }
+];
+
+const boxFilter = document.getElementById("filter");
+opsiFilter.forEach(o => {
+  const btn = document.createElement("button");
+  btn.textContent = o.label;
+  if (o.id === filterAktif) btn.classList.add("aktif");
+  btn.onclick = () => {
+    filterAktif = o.id;
+    document.querySelectorAll("#filter button").forEach(b => b.classList.remove("aktif"));
+    btn.classList.add("aktif");
+    terapkanFilter();
+  };
+  boxFilter.appendChild(btn);
+});
+
+terapkanFilter();
+
+// ===== Legenda =====
+const legenda = document.getElementById("legenda");
+["a", "b", "c", "d", "na"].forEach(k => {
+  const row = document.createElement("div");
+  row.innerHTML = `<span class="dot" style="background:${warna[k]}"></span>${namaKelas[k]}`;
+  legenda.appendChild(row);
+});
+
+// ===== Daftar lokasi =====
+const daftar = document.getElementById("daftar");
+data.forEach(d => {
+  const item = document.createElement("div");
+  item.className = "item";
+  item.innerHTML = `<b>${d.nama}</b><span>${d.tampil}</span>`;
+  item.onclick = () => {
+    map.setView([d.lat, d.lng], 11);
+    d.marker.openPopup();
+  };
+  daftar.appendChild(item);
+});
 </script>
 </body>
 </html>
