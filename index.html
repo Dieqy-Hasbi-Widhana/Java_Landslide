@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Penurunan Muka Tanah di Pulau Jawa</title>
+<title>Penurunan Muka Tanah dan Abrasi di Pulau Jawa</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
   * { box-sizing: border-box; }
@@ -11,20 +11,20 @@
 
   .app { display: grid; grid-template-columns: 320px 1fr 340px; grid-template-rows: 52px 1fr 64px; height: 100vh; }
 
-  /* Header */
   header { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; background: #0f151d; border-bottom: 1px solid #1f2a36; }
   header h1 { font-size: 15px; margin: 0; letter-spacing: 0.3px; }
   header h1 span { color: #ff5a4f; }
   .filters button { background: transparent; color: #9fb0c0; border: 1px solid #2a3847; padding: 5px 10px; border-radius: 4px; font-size: 12px; cursor: pointer; margin-left: 4px; }
   .filters button.aktif { background: #ff5a4f; border-color: #ff5a4f; color: #fff; }
 
-  /* Sidebar kiri */
   aside.kiri { background: #0f151d; border-right: 1px solid #1f2a36; padding: 14px; overflow-y: auto; }
   .kartu-stat { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
   .stat { background: #151d27; border: 1px solid #1f2a36; border-radius: 6px; padding: 10px; }
   .stat small { display: block; color: #8193a4; font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; }
   .stat strong { display: block; font-size: 18px; margin-top: 4px; }
   .stat.merah strong { color: #ff5a4f; }
+  .stat.biru strong { color: #4da3ff; }
+  .status { font-size: 11px; color: #8193a4; margin: 0 0 12px; line-height: 1.5; }
 
   table { width: 100%; border-collapse: collapse; font-size: 12px; }
   th { text-align: left; color: #8193a4; font-weight: 600; padding: 6px 4px; border-bottom: 1px solid #1f2a36; text-transform: uppercase; font-size: 10px; letter-spacing: 0.4px; }
@@ -34,15 +34,15 @@
   tr.baris.aktif td { background: #1d2733; }
   td.angka { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
 
-  /* Peta */
   #map { height: 100%; background: #0b0f14; }
   .leaflet-container { background: #0b0f14; }
   .leaflet-tile-pane { filter: brightness(0.55) saturate(0.8) contrast(1.05); }
   .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: #151d27; color: #e6edf3; }
   .leaflet-container a { color: #9fb0c0; }
+  .leaflet-control-layers { background: #151d27; color: #e6edf3; border: 1px solid #2a3847; }
+  .leaflet-control-layers label { color: #e6edf3; font-size: 12px; }
   .label-area { background: rgba(11,15,20,0.75); color: #fff; border: 1px solid #2a3847; font-size: 11px; padding: 2px 6px; border-radius: 3px; }
 
-  /* Kartu kanan */
   aside.kanan { background: #0f151d; border-left: 1px solid #1f2a36; padding: 16px; overflow-y: auto; }
   .kanan .tag { font-size: 10px; color: #8193a4; text-transform: uppercase; letter-spacing: 0.6px; }
   .kanan h2 { font-size: 18px; margin: 6px 0 10px; }
@@ -57,7 +57,6 @@
   .pagin span { font-size: 12px; color: #8193a4; }
   .tombol-utama { width: 100%; margin-top: 14px; background: #ff5a4f; color: #fff; border: none; padding: 10px; border-radius: 4px; font-weight: 600; cursor: pointer; }
 
-  /* Legenda bawah */
   footer { grid-column: 1 / -1; display: flex; align-items: center; gap: 18px; padding: 0 18px; background: #0f151d; border-top: 1px solid #1f2a36; font-size: 12px; color: #b5c2ce; flex-wrap: wrap; }
   footer .judul { color: #8193a4; text-transform: uppercase; font-size: 10px; letter-spacing: 0.6px; }
   footer .item { display: flex; align-items: center; gap: 6px; }
@@ -84,7 +83,9 @@
       <div class="stat merah"><small>Laju tertinggi</small><strong id="statMax">-</strong></div>
       <div class="stat merah"><small>Di atas 10 cm/th</small><strong id="statKritis">-</strong></div>
       <div class="stat"><small>Belum ada data</small><strong id="statNa">-</strong></div>
+      <div class="stat biru" style="grid-column: 1 / -1"><small>Daratan hilang 1990–2026</small><strong id="statAbrasi">Belum ada data</strong></div>
     </div>
+    <p class="status" id="statusAbrasi">Menunggu file abrasi_1990_2026.geojson.</p>
 
     <table>
       <thead>
@@ -111,12 +112,13 @@
   </aside>
 
   <footer>
-    <span class="judul">Legenda laju penurunan</span>
+    <span class="judul">Legenda</span>
     <span class="item"><span class="kotak" style="background:#b10026"></span>≥ 10 cm/tahun</span>
     <span class="item"><span class="kotak" style="background:#fc4e2a"></span>5–10 cm/tahun</span>
     <span class="item"><span class="kotak" style="background:#feb24c"></span>1–5 cm/tahun</span>
     <span class="item"><span class="kotak" style="background:#41ab5d"></span>&lt; 1 cm/tahun</span>
     <span class="item"><span class="kotak" style="background:#9e9e9e"></span>Belum ada data</span>
+    <span class="item"><span class="kotak" style="background:#2b8cff"></span>Daratan hilang 1990–2026</span>
     <span style="margin-left:auto;color:#8193a4">Sumber: InSAR, GPS, GNSS CORS, Badan Geologi, BRIN</span>
   </footer>
 
@@ -124,7 +126,7 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-// ===== Data =====
+// ===== Data penurunan muka tanah =====
 const data = [
   { nama: "Semarang Utara (Genuk, Tanjung Mas, Kaligawe)", lat: -6.98, lng: 110.43, nilai: 15.2,
     tampil: "Hingga 15,2", deskripsi: "Penurunan tertinggi di Jawa menurut data InSAR. Wilayah pesisir ini paling cepat kehilangan elevasi.",
@@ -158,7 +160,6 @@ const data = [
     periode: "Mei 2026", sumber: "BRIN, Mei 2026" }
 ];
 
-// ===== Kategori =====
 const warna = { a: "#b10026", b: "#fc4e2a", c: "#feb24c", d: "#41ab5d", na: "#9e9e9e" };
 const namaKelas = { a: "≥ 10 cm/tahun", b: "5–10 cm/tahun", c: "1–5 cm/tahun", d: "< 1 cm/tahun", na: "Belum ada data" };
 function kelas(v) {
@@ -169,26 +170,22 @@ function kelas(v) {
   return "d";
 }
 
-// Urutkan dari laju tertinggi; yang tanpa data di akhir
 const urut = [...data].sort((a, b) => (b.nilai ?? -1) - (a.nilai ?? -1));
 urut.forEach(d => d.kelas = kelas(d.nilai));
 
-// ===== Statistik =====
 document.getElementById("statTotal").textContent = data.length;
 document.getElementById("statMax").textContent = "15,2 cm";
 document.getElementById("statKritis").textContent = data.filter(d => d.nilai !== null && d.nilai >= 10).length;
 document.getElementById("statNa").textContent = data.filter(d => d.nilai === null).length;
 
 // ===== Peta =====
-const map = L.map("map", { zoomControl: true }).setView([-7.2, 110.2], 8);
+const map = L.map("map").setView([-7.2, 110.2], 8);
 
-// Citra satelit Esri (tanpa API key), ditampilkan gelap lewat CSS
-L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+const basemap = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
   attribution: "Tiles &copy; Esri, Maxar, Earthstar Geographics",
   maxZoom: 19
 }).addTo(map);
 
-// Label kota dan batas wilayah
 L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", {
   maxZoom: 19, opacity: 0.8
 }).addTo(map);
@@ -197,7 +194,6 @@ const grupArea = L.layerGroup().addTo(map);
 let filterAktif = "semua";
 let indeksAktif = 0;
 
-// Area berbentuk kotak, mirip gaya peta referensi
 urut.forEach((d, i) => {
   const w = d.kelas === "a" ? 0.07 : 0.05;
   const h = d.kelas === "a" ? 0.05 : 0.04;
@@ -218,7 +214,6 @@ function terapkanFilter() {
   renderTabel();
 }
 
-// ===== Filter =====
 const opsiFilter = [
   { id: "semua", label: "Semua" },
   { id: "a", label: "≥ 10" },
@@ -241,7 +236,6 @@ opsiFilter.forEach(o => {
   boxFilter.appendChild(btn);
 });
 
-// ===== Tabel =====
 function renderTabel() {
   const tbody = document.getElementById("tabel");
   tbody.innerHTML = "";
@@ -257,7 +251,6 @@ function renderTabel() {
   });
 }
 
-// ===== Kartu kanan =====
 function pilih(i) {
   indeksAktif = i;
   const d = urut[i];
@@ -286,6 +279,38 @@ document.getElementById("btnPusat").onclick = () => {
   const d = urut[indeksAktif];
   map.flyTo([d.lat, d.lng], 10, { duration: 0.8 });
 };
+
+// ===== Lapisan abrasi (biru) dari GeoJSON hasil analisis =====
+// File yang diharapkan: abrasi_1990_2026.geojson
+// Properti per fitur: wilayah (teks), luas_ha (angka), tahun (teks, mis. "1990–2026")
+const lapisanAbrasi = L.geoJSON(null, {
+  style: { color: "#2b8cff", weight: 1, fillColor: "#2b8cff", fillOpacity: 0.55 },
+  onEachFeature: (f, layer) => {
+    const p = f.properties || {};
+    layer.bindTooltip(`${p.wilayah ?? "Area"}: ${p.luas_ha ?? "?"} ha hilang (${p.tahun ?? "1990–2026"})`, { sticky: true, className: "label-area" });
+  }
+}).addTo(map);
+
+L.control.layers(null, { "Daratan hilang 1990–2026 (abrasi)": lapisanAbrasi }, { collapsed: false, position: "topright" }).addTo(map);
+
+fetch("abrasi_1990_2026.geojson")
+  .then(r => {
+    if (!r.ok) throw new Error("File tidak ditemukan");
+    return r.json();
+  })
+  .then(geo => {
+    lapisanAbrasi.addData(geo);
+    let totalHa = 0;
+    (geo.features || []).forEach(f => { totalHa += Number(f.properties?.luas_ha) || 0; });
+    document.getElementById("statAbrasi").textContent = totalHa > 0
+      ? `${totalHa.toLocaleString("id-ID", { maximumFractionDigits: 1 })} ha`
+      : "Belum ada data";
+    document.getElementById("statusAbrasi").textContent = `Data abrasi dimuat: ${(geo.features || []).length} area.`;
+  })
+  .catch(() => {
+    document.getElementById("statusAbrasi").textContent =
+      "Data abrasi belum tersedia. Letakkan abrasi_1990_2026.geojson di folder yang sama, dan jalankan lewat server lokal (misalnya python -m http.server).";
+  });
 
 // ===== Mulai =====
 terapkanFilter();
